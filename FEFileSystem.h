@@ -23,6 +23,10 @@ namespace FocalEngine
 		size_t GetFileSize(const std::string& Path);
 		// Returns last write time in nanoseconds since epoch.
 		uint64_t GetFileLastWriteTime(const std::string& Path);
+		// True if file is open somewhere, also in this program, or can not be opened for other reason. False if there is no such file.
+		// A file that was deleted while it is open is in use until it is closed.
+		// On Linux and macOS it is always false, an open file does not block other programs there.
+		bool IsFileInUse(const std::string& Path);
 		bool WaitForFileAccess(const std::string& FilePath, int TimeoutInMilliseconds = 1000);
 
 		std::string GetFileExtension(const std::string& Path);

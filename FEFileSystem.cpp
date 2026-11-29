@@ -374,8 +374,9 @@ FEFileSystem::~FEFileSystem() {}
 
 bool FEFileSystem::DoesFileExist(const std::string& Path)
 {
-	std::filesystem::path FilePath(Path);
-	return std::filesystem::exists(FilePath) && std::filesystem::is_regular_file(FilePath);
+	// Functions with error code do not throw, for example for a file that is deleted but still open in other process.
+	std::error_code ErrorCode;
+	return std::filesystem::is_regular_file(std::filesystem::path(Path), ErrorCode);
 }
 
 bool FEFileSystem::RenameFile(const std::string& Path, const std::string& NewPath)
@@ -421,28 +422,30 @@ bool FEFileSystem::RemoveFile(const std::string& Path)
 
 size_t FEFileSystem::GetFileSize(const std::string& Path)
 {
-	std::filesystem::path FilePath(Path);
-	if (std::filesystem::exists(FilePath) && std::filesystem::is_regular_file(FilePath))
-	{
-		return std::filesystem::file_size(FilePath);
-	}
+	std::error_code ErrorCode;
+	const std::filesystem::path FilePath(Path);
+	if (!std::filesystem::is_regular_file(FilePath, ErrorCode))
+		return 0;
 
-	return 0;
+	const std::uintmax_t Size = std::filesystem::file_size(FilePath, ErrorCode);
+	return ErrorCode ? 0 : static_cast<size_t>(Size);
 }
 
 uint64_t FEFileSystem::GetFileLastWriteTime(const std::string& Path)
 {
-	std::filesystem::path FilePath(Path);
-	if (std::filesystem::exists(FilePath) && std::filesystem::is_regular_file(FilePath))
-	{
-		auto FileTime = std::filesystem::last_write_time(FilePath);
-		auto TimePoint = std::chrono::time_point_cast<std::chrono::system_clock::duration>(FileTime - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
-		auto Duration = TimePoint.time_since_epoch();
-		auto NanosecondsCount = std::chrono::duration_cast<std::chrono::nanoseconds>(Duration);
-		return NanosecondsCount.count();
-	}
+	std::error_code ErrorCode;
+	const std::filesystem::path FilePath(Path);
+	if (!std::filesystem::is_regular_file(FilePath, ErrorCode))
+		return 0;
 
-	return 0;
+	auto FileTime = std::filesystem::last_write_time(FilePath, ErrorCode);
+	if (ErrorCode)
+		return 0;
+
+	auto TimePoint = std::chrono::time_point_cast<std::chrono::system_clock::duration>(FileTime - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
+	auto Duration = TimePoint.time_since_epoch();
+	auto NanosecondsCount = std::chrono::duration_cast<std::chrono::nanoseconds>(Duration);
+	return NanosecondsCount.count();
 }
 
 //void FEFileSystem::WaitForFileAccess(std::string FilePath, int TimeoutInMS)
@@ -458,6 +461,27 @@ uint64_t FEFileSystem::GetFileLastWriteTime(const std::string& Path)
 //			break;
 //	}
 //}
+
+bool FEFileSystem::IsFileInUse(const std::string& Path)
+{
+#if FE_PLATFORM(WINDOWS)
+	if (DoesDirectoryExist(Path))
+		return false;
+
+	// File can be opened without sharing of reading and writing only if nothing else has it open.
+	const HANDLE Handle = CreateFileW(std::filesystem::path(Path).c_str(), GENERIC_READ, FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if (Handle != INVALID_HANDLE_VALUE)
+	{
+		CloseHandle(Handle);
+		return false;
+	}
+
+	const DWORD Error = GetLastError();
+	return Error != ERROR_FILE_NOT_FOUND && Error != ERROR_PATH_NOT_FOUND && Error != ERROR_INVALID_NAME;
+#else
+	return false;
+#endif
+}
 
 bool FEFileSystem::WaitForFileAccess(const std::string& FilePath, int TimeoutInMilliseconds)
 {
@@ -503,8 +527,8 @@ bool FEFileSystem::WaitForFileAccess(const std::string& FilePath, int TimeoutInM
 
 bool FEFileSystem::DoesDirectoryExist(const std::string& Path)
 {
-	std::filesystem::path FolderPath(Path);
-	return std::filesystem::exists(FolderPath) && std::filesystem::is_directory(FolderPath);
+	std::error_code ErrorCode;
+	return std::filesystem::is_directory(std::filesystem::path(Path), ErrorCode);
 }
 
 bool FEFileSystem::RenameDirectory(const std::string& Path, const std::string& NewPath)

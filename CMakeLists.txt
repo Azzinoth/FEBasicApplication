@@ -389,6 +389,7 @@ if(FE_BASIC_APPLICATION_ENABLE_TESTS)
 		"Tests/FEThreadPoolTests.h"
 		"Tests/FEThreadPoolTests.cpp"
 		"Tests/FESystemInfoTests.cpp"
+		"Tests/FEFileSystemTests.cpp"
 	)
 
 	add_executable(FEBasicApplicationTests ${BasicApplicationTests_SRC})
