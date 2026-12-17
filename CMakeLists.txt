@@ -8,7 +8,7 @@ set(CMAKE_CONFIGURATION_TYPES Debug Release)
 
 # set the project name
 project(FEBasicApplication)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(MSVC)
@@ -466,22 +466,5 @@ if(WIN32 AND FE_GRAPHIC_API_BACKEND STREQUAL "OpenGL" AND NOT USE_STATIC_RUNTIME
     )
 endif()
 
-set(FE_BASIC_APPLICATION_VERSION_ARGS
-    -D PROJECT_VERSION_PREFIX=FE_BASIC_APPLICATION_
-    -D PROJECT_VERSION_MAJOR=0
-    -D PROJECT_VERSION_MINOR=5
-    -D PROJECT_VERSION_PATCH=0
-    -D PROJECT_VERSION_DIR=${CMAKE_CURRENT_SOURCE_DIR}/VersionInfo
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/VersionInfo/UpdateProjectVersion.cmake
-)
-
-# Generate version header at configure time so it exists before any compilation begins.
-# Observed with the Emscripten + Ninja build: dependent targets get compiled in parallel
-# with this library's sources and race the PRE_BUILD step, which fails with "FE_BASIC_APPLICATION_Version.h not found" on a clean build.
-execute_process(
-    COMMAND ${CMAKE_COMMAND} ${FE_BASIC_APPLICATION_VERSION_ARGS}
-)
-
-add_custom_command(TARGET FEBasicApplication PRE_BUILD
-    COMMAND ${CMAKE_COMMAND} ${FE_BASIC_APPLICATION_VERSION_ARGS}
-)
+include(VersionInfo/FEVersionInfo.cmake)
+fe_add_version_info(FEBasicApplication FE_BASIC_APPLICATION_ 0.5.0)

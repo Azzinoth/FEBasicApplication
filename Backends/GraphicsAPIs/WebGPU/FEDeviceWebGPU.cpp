@@ -45,7 +45,7 @@ namespace FocalEngine
 		Instance.RequestAdapter(
 			&AdapterOptions,
 			wgpu::CallbackMode::AllowSpontaneous,
-			[this](wgpu::RequestAdapterStatus Status, wgpu::Adapter Result, const char*) {
+			[this](wgpu::RequestAdapterStatus Status, wgpu::Adapter Result, wgpu::StringView) {
 				if (Status == wgpu::RequestAdapterStatus::Success)
 					Adapter = std::move(Result);
 		});
@@ -68,7 +68,7 @@ namespace FocalEngine
 		Adapter.RequestDevice(
 			&DeviceDesc,
 			wgpu::CallbackMode::AllowSpontaneous,
-			[this](wgpu::RequestDeviceStatus Status, wgpu::Device Result, const char*) {
+			[this](wgpu::RequestDeviceStatus Status, wgpu::Device Result, wgpu::StringView) {
 				if (Status == wgpu::RequestDeviceStatus::Success)
 					Device = std::move(Result);
 		});
