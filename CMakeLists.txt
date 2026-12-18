@@ -257,8 +257,6 @@ else()
     add_library(FEBasicApplication STATIC ${ALL_SOURCE_FILES})
 endif()
 
-target_include_directories(FEBasicApplication PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/stduuid)
-
 # FESystemInfo reads GPU information through IOKit.
 if(APPLE)
     target_link_libraries(FEBasicApplication PRIVATE "-framework IOKit" "-framework CoreFoundation")
